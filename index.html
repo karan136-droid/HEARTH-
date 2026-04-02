@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEARTH — Home Environment Analog for Remote Terrestrial Habituation</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0C0906;
+  --sf:      #130F0A;
+  --card:    #1C1610;
+  --card2:   #221A12;
+  --border:  rgba(242,224,196,0.07);
+  --borderS: rgba(242,224,196,0.15);
+  --amber:   #E8B86D;
+  --amber2:  #C4874A;
+  --terra:   #C46A4A;
+  --sage:    #8BAE8A;
+  --text:    #F2EDE6;
+  --muted:   rgba(242,237,230,0.48);
+  --dim:     rgba(242,237,230,0.2);
+  --mono:    'IBM Plex Mono', monospace;
+  --serif:   'Playfair Display', Georgia, serif;
+  --sans:    'IBM Plex Sans', sans-serif;
+  --sidebar: 210px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-weight: 300; font-size: 14px; -webkit-font-smoothing: antialiased; overflow: hidden; }
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar);
+  flex-shrink: 0;
+  background: var(--sf);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sb-top {
+  padding: 22px 18px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.sb-logo {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  color: var(--amber);
+  margin-bottom: 2px;
+}
+.sb-tagline {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.sb-nav { flex: 1; padding: 14px 0; overflow-y: auto; }
+.nav-section-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  color: var(--dim);
+  padding: 10px 18px 6px;
+  text-transform: uppercase;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  cursor: pointer;
+  transition: all 0.15s;
+  border-left: 2px solid transparent;
+  position: relative;
+}
+.nav-item:hover { background: rgba(232,184,109,0.04); }
+.nav-item.active { background: rgba(232,184,109,0.06); border-left-color: var(--amber); }
+.nav-icon {
+  width: 22px; height: 22px;
+  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.nav-item.active .nav-icon { border-color: rgba(232,184,109,0.3); }
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+.nav-label-wrap {}
+.nav-label { font-size: 12px; color: var(--muted); display: block; }
+.nav-item.active .nav-label { color: var(--amber); }
+.nav-sub { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+.nav-badge {
+  position: absolute; right: 12px;
+  background: var(--terra);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 8px;
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+.sb-footer {
+  border-top: 1px solid var(--border);
+  padding: 14px 18px;
+}
+.crew-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.crew-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(232,184,109,0.12);
+  border: 1px solid rgba(232,184,109,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 9px; color: var(--amber);
+  flex-shrink: 0;
+}
+.crew-info {}
+.crew-name { font-size: 11px; color: var(--text); }
+.crew-role { font-family: var(--mono); font-size: 8px; color: var(--dim); }
+.conn-row {
+  display: flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+}
+.conn-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--sage); animation: blink 3s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+/* ── MAIN ── */
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.screen { display: none; flex: 1; overflow-y: auto; height: 100%; }
+.screen.active { display: block; }
+.screen-inner { padding: 28px 28px 40px; max-width: 860px; }
+
+/* ── TYPOGRAPHY ── */
+.screen-title {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+.screen-title em { font-style: italic; color: var(--amber); }
+.screen-sub {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+  max-width: 500px;
+  margin-bottom: 24px;
+}
+.protocol-tag {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  padding: 3px 8px;
+  border: 1px solid rgba(232,184,109,0.2);
+  color: var(--amber);
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+/* ── GRID SYSTEM ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+
+/* ── PANEL ── */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.panel.amber-border { border-color: rgba(232,184,109,0.2); }
+.panel-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.panel-title { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+.panel-meta { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+.panel-body { padding: 18px 16px; }
+
+/* ── HOME CANVAS ── */
+#home-canvas { display: block; width: 100%; height: 280px; }
+.scene-info-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(0,0,0,0.2);
+}
+.scene-time { font-family: var(--mono); font-size: 11px; color: var(--amber); }
+.scene-desc { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.scene-quality {
+  font-family: var(--mono); font-size: 9px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+/* ── FAMILY PULSE ── */
+.family-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 14px;
+  display: flex; align-items: flex-start; gap: 12px;
+}
+.family-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px;
+}
+.fa-sarah { background: rgba(196,106,74,0.15); color: var(--terra); border: 1px solid rgba(196,106,74,0.25); }
+.fa-maya  { background: rgba(139,174,138,0.15); color: var(--sage); border: 1px solid rgba(139,174,138,0.25); }
+.fa-jake  { background: rgba(232,184,109,0.12); color: var(--amber); border: 1px solid rgba(232,184,109,0.2); }
+.family-name { font-size: 13px; color: var(--text); margin-bottom: 2px; }
+.family-status-text { font-size: 11px; color: var(--muted); line-height: 1.5; }
+.family-status-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  flex-shrink: 0; margin-top: 5px;
+}
+.status-active { background: var(--sage); }
+.status-away { background: var(--amber); }
+.status-sleep { background: var(--dim); }
+.family-time { font-family: var(--mono); font-size: 9px; color: var(--dim); margin-top: 4px; }
+
+/* ── HOME INTEL ── */
+.intel-block {
+  border-left: 2px solid var(--amber);
+  padding: 14px 16px;
+  background: rgba(232,184,109,0.04);
+  margin-bottom: 16px;
+}
+.intel-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; color: var(--amber); margin-bottom: 8px; text-transform: uppercase; }
+.intel-text { font-family: var(--serif); font-style: italic; font-size: 15px; font-weight: 400; color: var(--text); line-height: 1.75; }
+.intel-text.loading { color: var(--dim); font-style: normal; font-family: var(--mono); font-size: 11px; }
+.intel-refresh {
+  display: inline-block; margin-top: 10px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  color: var(--dim); cursor: pointer; border-bottom: 1px solid var(--border);
+  padding-bottom: 1px;
+  transition: color 0.15s;
+  text-transform: uppercase;
+}
+.intel-refresh:hover { color: var(--amber); }
+
+/* ── ACOUSTIC ── */
+.room-tabs { display: flex; gap: 0; border: 1px solid var(--border); margin-bottom: 16px; }
+.room-tab {
+  flex: 1; padding: 10px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  cursor: pointer;
+  border-right: 1px solid var(--border);
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.room-tab:last-child { border-right: none; }
+.room-tab:hover { color: var(--muted); background: rgba(255,255,255,0.01); }
+.room-tab.active { color: var(--amber); background: rgba(232,184,109,0.05); }
+
+.layer-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.layer-row:last-child { border-bottom: none; }
+.layer-toggle {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.layer-toggle.on { border-color: rgba(232,184,109,0.4); background: rgba(232,184,109,0.1); }
+.layer-toggle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+.layer-toggle.on .layer-toggle-dot { background: var(--amber); }
+.layer-name { flex: 1; font-size: 12px; color: var(--muted); }
+.layer-name small { display: block; font-family: var(--mono); font-size: 9px; color: var(--dim); margin-top: 2px; }
+.layer-slider { flex: 2; }
+input[type=range] {
+  width: 100%; -webkit-appearance: none;
+  height: 3px; background: var(--border); cursor: pointer; border-radius: 2px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px;
+  border-radius: 50%; background: var(--amber);
+  box-shadow: 0 0 8px rgba(232,184,109,0.4);
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 2px;
+  background: linear-gradient(to right, var(--amber) var(--pct,40%), var(--border) var(--pct,40%));
+}
+.layer-val { font-family: var(--mono); font-size: 9px; color: var(--dim); width: 26px; text-align: right; }
+
+.master-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  background: rgba(0,0,0,0.2);
+  border-top: 1px solid var(--border);
+}
+.play-btn {
+  padding: 9px 20px;
+  border: 1px solid rgba(232,184,109,0.3);
+  background: rgba(232,184,109,0.08);
+  color: var(--amber);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.play-btn:hover { background: rgba(232,184,109,0.14); }
+.master-vol-label { font-family: var(--mono); font-size: 9px; color: var(--dim); flex-shrink: 0; }
+
+/* ── TEMPORAL ── */
+.clock-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.clock-panel {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.clock-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+canvas.clock-face { display: block; }
+.clock-digital { font-family: var(--mono); font-size: 20px; color: var(--amber); letter-spacing: 0.05em; }
+.clock-tz { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+
+.circ-panel { background: var(--card); border: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 16px; }
+canvas.circ-wheel { display: block; }
+
+.light-rx {
+  background: rgba(232,184,109,0.04);
+  border: 1px solid rgba(232,184,109,0.15);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.rx-header { font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em; color: var(--amber); text-transform: uppercase; margin-bottom: 12px; }
+.rx-items { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.rx-item { text-align: center; }
+.rx-time { font-family: var(--mono); font-size: 16px; color: var(--amber); }
+.rx-desc { font-size: 10px; color: var(--muted); margin-top: 3px; }
+.rx-lux { font-family: var(--mono); font-size: 9px; color: var(--dim); }
+
+/* ── OLFACTORY ── */
+.vial-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.vial-pod {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.vial-pod:hover { border-color: var(--borderS); background: var(--card2); }
+.vial-pod.active { border-color: rgba(232,184,109,0.35); background: rgba(232,184,109,0.06); }
+.vial-pod.depleted { opacity: 0.35; }
+.vial-visual {
+  width: 28px; height: 44px;
+  border: 1.5px solid var(--borderS);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  margin: 0 auto 8px;
+  position: relative;
+  overflow: hidden;
+}
+.vial-fill {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  border-radius: 0;
+  transition: height 0.3s;
+}
+.vial-cap { width: 20px; height: 6px; background: var(--borderS); margin: 0 auto 8px; border-radius: 1px; }
+.vial-name { font-size: 10px; color: var(--muted); line-height: 1.4; }
+.vial-remain { font-family: var(--mono); font-size: 8px; color: var(--dim); margin-top: 3px; }
+.vial-rx-badge {
+  position: absolute; top: 6px; right: 6px;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 6px var(--amber);
+}
+
+.protocol-card {
+  background: var(--card); border: 1px solid var(--border);
+  padding: 20px;
+  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+.protocol-now { font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--text); margin-bottom: 6px; }
+.protocol-reason { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.countdown-block { text-align: center; }
+.countdown-num { font-family: var(--mono); font-size: 32px; color: var(--amber); line-height: 1; }
+.countdown-unit { font-family: var(--mono); font-size: 9px; color: var(--dim); margin-top: 3px; }
+.deploy-btn {
+  width: 100%; padding: 11px;
+  border: 1px solid rgba(232,184,109,0.25);
+  background: rgba(232,184,109,0.07);
+  color: var(--amber);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.14em;
+  cursor: pointer; transition: all 0.15s;
+  text-transform: uppercase; margin-top: 12px;
+}
+.deploy-btn:hover { background: rgba(232,184,109,0.14); }
+
+.deploy-log { margin-bottom: 16px; }
+.log-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 10px;
+}
+.log-time { color: var(--dim); width: 60px; flex-shrink: 0; }
+.log-scent { color: var(--muted); flex: 1; }
+.log-effect { color: var(--sage); font-size: 9px; }
+
+/* ── ARCHIVE ── */
+.object-card {
+  background: var(--card); border: 1px solid var(--border);
+  overflow: hidden; cursor: pointer; transition: all 0.2s;
+}
+.object-card:hover { border-color: var(--borderS); }
+.obj-swatch { height: 6px; }
+.obj-body { padding: 14px; }
+.obj-name { font-family: var(--serif); font-size: 15px; font-weight: 400; color: var(--text); margin-bottom: 4px; }
+.obj-category { font-family: var(--mono); font-size: 8px; letter-spacing: 0.12em; color: var(--dim); text-transform: uppercase; margin-bottom: 10px; }
+.obj-desc { font-size: 11px; color: var(--muted); line-height: 1.6; margin-bottom: 10px; }
+.obj-sensory { font-family: var(--serif); font-style: italic; font-size: 12px; color: var(--dim); padding: 8px 10px; border-left: 1px solid var(--border); line-height: 1.5; }
+.obj-valence { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.valence-bar { flex: 1; height: 2px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.valence-fill { height: 100%; background: var(--amber); border-radius: 2px; }
+.valence-label { font-family: var(--mono); font-size: 8px; color: var(--dim); }
+
+/* ── METRIC STRIP ── */
+.metric-strip {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.mc {
+  background: var(--card);
+  padding: 12px 14px;
+}
+.mc-val { font-family: var(--mono); font-size: 20px; color: var(--amber); line-height: 1; margin-bottom: 3px; }
+.mc-val.good { color: var(--sage); }
+.mc-lbl { font-family: var(--mono); font-size: 8px; letter-spacing: 0.1em; color: var(--dim); text-transform: uppercase; }
+
+/* Mobile nav */
+@media (max-width: 640px) {
+  :root { --sidebar: 0px; }
+  .sidebar { display: none; }
+  .main { padding-bottom: 56px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ══════ SIDEBAR ══════ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">HEARTH</div>
+    <div class="sb-tagline">HOME ENVIRONMENT ANALOG<br>FOR REMOTE TERRESTRIAL HABITUATION</div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="nav-section-label">Core modules</div>
+
+    <div class="nav-item active" onclick="goScreen('presence')">
+      <div class="nav-icon"><div class="nav-dot"></div></div>
+      <div class="nav-label-wrap">
+        <span class="nav-label">Presence</span>
+        <span class="nav-sub">Ambient home window</span>
+      </div>
+      <span class="nav-badge">Live</span>
+    </div>
+
+    <div class="nav-item" onclick="goScreen('acoustic')">
+      <div class="nav-icon"><div class="nav-dot" style="background:var(--sage)"></div></div>
+      <div class="nav-label-wrap">
+        <span class="nav-label">Acoustic</span>
+        <span class="nav-sub">Sound ecology</span>
+      </div>
+    </div>
+
+    <div class="nav-item" onclick="goScreen('temporal')">
+      <div class="nav-icon"><div class="nav-dot" style="background:var(--terra)"></div></div>
+      <div class="nav-label-wrap">
+        <span class="nav-label">Temporal</span>
+        <span class="nav-sub">Circadian sync</span>
+      </div>
+    </div>
+
+    <div class="nav-item" onclick="goScreen('olfactory')">
+      <div class="nav-icon"><div class="nav-dot" style="background:var(--amber2)"></div></div>
+      <div class="nav-label-wrap">
+        <span class="nav-label">Olfactory</span>
+        <span class="nav-sub">Scent protocol</span>
+      </div>
+    </div>
+
+    <div class="nav-item" onclick="goScreen('archive')">
+      <div class="nav-icon"><div class="nav-dot" style="background:var(--dim)"></div></div>
+      <div class="nav-label-wrap">
+        <span class="nav-label">Archive</span>
+        <span class="nav-sub">Memory objects</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="sb-footer">
+    <div class="crew-row">
+      <div class="crew-avatar">RW</div>
+      <div class="crew-info">
+        <div class="crew-name">Cdr. Reid Wiseman</div>
+        <div class="crew-role">Artemis II · Commander</div>
+      </div>
+    </div>
+    <div class="conn-row">
+      <div class="conn-dot"></div>
+      Earth link nominal · 1.3s delay
+    </div>
+  </div>
+</aside>
+
+<!-- ══════ MAIN ══════ -->
+<main class="main">
+
+  <!-- ── PRESENCE ── -->
+  <section class="screen active" id="s-presence">
+    <div class="screen-inner">
+      <div class="protocol-tag">Passive Co-Presence Protocol · Earth-240,247 mi</div>
+      <h1 class="screen-title">Your home, <em>right now.</em></h1>
+      <p class="screen-sub">Not a call. Not a message. A persistent window into the life continuing without you — so you can witness it, not just remember it.</p>
+
+      <div class="metric-strip">
+        <div class="mc"><div class="mc-val" id="houston-time-strip">--:--</div><div class="mc-lbl">Houston time</div></div>
+        <div class="mc"><div class="mc-val good" id="family-active-count">2</div><div class="mc-lbl">Family active</div></div>
+        <div class="mc"><div class="mc-val" id="light-quality">Golden</div><div class="mc-lbl">Home light now</div></div>
+        <div class="mc"><div class="mc-val good">Day 2</div><div class="mc-lbl">Mission elapsed</div></div>
+      </div>
+
+      <div class="panel amber-border" style="margin-bottom:16px;">
+        <div class="panel-head">
+          <span class="panel-title">Home scene · Houston, TX · Live light simulation</span>
+          <span class="panel-meta" id="scene-period">Afternoon</span>
+        </div>
+        <canvas id="home-canvas" height="260"></canvas>
+        <div class="scene-info-bar">
+          <span class="scene-time" id="scene-time-label">--:-- CDT</span>
+          <span class="scene-desc" id="scene-desc">Rendering home environment…</span>
+          <span class="scene-quality" id="scene-quality-tag">Natural light</span>
+        </div>
+      </div>
+
+      <div class="intel-block">
+        <div class="intel-label">Home intelligence · AI-inferred · Updated now</div>
+        <div class="intel-text loading" id="intel-text">Connecting to HEARTH inference engine…</div>
+        <div class="intel-refresh" id="intel-refresh" onclick="fetchHomeIntel()">↺ Refresh inference</div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:0;">
+        <div class="family-card">
+          <div class="family-avatar fa-sarah">SW</div>
+          <div style="flex:1;">
+            <div class="family-name">Sarah Wiseman</div>
+            <div class="family-status-text" id="status-sarah">Loading…</div>
+            <div class="family-time" id="time-sarah">—</div>
+          </div>
+          <div class="family-status-dot" id="dot-sarah"></div>
+        </div>
+        <div class="family-card">
+          <div class="family-avatar fa-maya">MW</div>
+          <div style="flex:1;">
+            <div class="family-name">Maya, 9</div>
+            <div class="family-status-text" id="status-maya">Loading…</div>
+            <div class="family-time" id="time-maya">—</div>
+          </div>
+          <div class="family-status-dot" id="dot-maya"></div>
+        </div>
+        <div class="family-card">
+          <div class="family-avatar fa-jake">JW</div>
+          <div style="flex:1;">
+            <div class="family-name">Jake, 6</div>
+            <div class="family-status-text" id="status-jake">Loading…</div>
+            <div class="family-time" id="time-jake">—</div>
+          </div>
+          <div class="family-status-dot" id="dot-jake"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ACOUSTIC ── -->
+  <section class="screen" id="s-acoustic">
+    <div class="screen-inner">
+      <div class="protocol-tag">Acoustic Ecology System · Web Audio Engine</div>
+      <h1 class="screen-title">The <em>sound</em> of home.</h1>
+      <p class="screen-sub">Your home has an acoustic signature your nervous system has memorized over years. Not music — the ambient texture of rooms that mean safety. Each layer is synthesized in real time, calibrated to your home's recorded profile.</p>
+
+      <div class="metric-strip">
+        <div class="mc"><div class="mc-val good" id="aco-status">Idle</div><div class="mc-lbl">Engine status</div></div>
+        <div class="mc"><div class="mc-val" id="aco-layers">0</div><div class="mc-lbl">Active layers</div></div>
+        <div class="mc"><div class="mc-val" id="aco-room">Living Rm</div><div class="mc-lbl">Environment</div></div>
+        <div class="mc"><div class="mc-val" id="aco-vol">60%</div><div class="mc-lbl">Master vol.</div></div>
+      </div>
+
+      <div class="room-tabs">
+        <div class="room-tab active" onclick="setRoom('living','Living Rm',this)">Living Room</div>
+        <div class="room-tab" onclick="setRoom('kitchen','Kitchen',this)">Kitchen</div>
+        <div class="room-tab" onclick="setRoom('bedroom','Bedroom',this)">Bedroom</div>
+        <div class="room-tab" onclick="setRoom('outside','Outside',this)">Backyard</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Sound layer mixer</span>
+          <span class="panel-meta" id="room-profile-desc">Warm room tone · Furniture resonance · Light HVAC</span>
+        </div>
+        <div class="panel-body" id="layer-mixer" style="padding:0 16px;">
+          <!-- layers injected by JS -->
+        </div>
+        <div class="master-row">
+          <button class="play-btn" id="play-btn" onclick="toggleAudio()">[ Play ]</button>
+          <span class="master-vol-label">Master</span>
+          <input type="range" min="0" max="100" value="60" style="flex:1;" oninput="setMasterVol(this.value)">
+          <span class="layer-val" id="master-vol-disp">60</span>
+        </div>
+      </div>
+
+      <div class="intel-block">
+        <div class="intel-label">Acoustic research note</div>
+        <div class="intel-text" style="font-style:normal;font-family:var(--sans);font-size:13px;">The refrigerator compressor runs at 50–60Hz with a characteristic harmonic signature unique to each appliance. HVAC airflow creates pink noise between 200–800Hz. Studies by Bregman (1990) on auditory scene analysis show the brain uses these persistent tones as a background "frame" — their absence in novel environments is perceived as a form of sensory deprivation.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TEMPORAL ── -->
+  <section class="screen" id="s-temporal">
+    <div class="screen-inner">
+      <div class="protocol-tag">Circadian Synchronization Protocol · HRP-2210</div>
+      <h1 class="screen-title">Anchored to <em>their</em> time.</h1>
+      <p class="screen-sub">Without sunrise and sunset, the nervous system loses its temporal anchor. HEARTH synchronizes your biological clock not to "Earth time" in the abstract — but to your family's actual daily rhythm. Their morning is your morning.</p>
+
+      <div class="clock-pair">
+        <div class="clock-panel">
+          <div class="clock-label">Spacecraft · UTC</div>
+          <canvas class="clock-face" id="clock-utc" width="140" height="140"></canvas>
+          <div class="clock-digital" id="dig-utc">--:--:--</div>
+          <div class="clock-tz">Coordinated Universal Time</div>
+        </div>
+        <div class="clock-panel" style="border-color:rgba(232,184,109,0.2);background:rgba(232,184,109,0.03);">
+          <div class="clock-label" style="color:var(--amber);">Family · Houston CDT</div>
+          <canvas class="clock-face" id="clock-houston" width="140" height="140"></canvas>
+          <div class="clock-digital" id="dig-houston">--:--:--</div>
+          <div class="clock-tz">America/Chicago · CDT (UTC−5)</div>
+        </div>
+      </div>
+
+      <div class="circ-panel">
+        <div class="panel-title" style="align-self:flex-start;">24-Hour Circadian Phase Comparison</div>
+        <canvas class="circ-wheel" id="circ-wheel" width="280" height="280"></canvas>
+        <div style="display:flex;gap:20px;font-family:var(--mono);font-size:9px;color:var(--dim);">
+          <span><span style="color:var(--amber);">▬</span> Family (Houston)</span>
+          <span><span style="color:var(--terra);">▬</span> Spacecraft (UTC)</span>
+          <span><span style="color:rgba(255,255,255,0.1);">▬</span> Sleep phase</span>
+        </div>
+      </div>
+
+      <div class="light-rx">
+        <div class="rx-header">Personalized light prescription · Sync family rhythm</div>
+        <div class="rx-items">
+          <div class="rx-item">
+            <div class="rx-time" id="rx-wake">06:45</div>
+            <div class="rx-desc">Wake protocol</div>
+            <div class="rx-lux">10,000 lux · 5min</div>
+          </div>
+          <div class="rx-item">
+            <div class="rx-time" id="rx-mid">12:00</div>
+            <div class="rx-desc">Midday anchor</div>
+            <div class="rx-lux">2,500 lux · ambient</div>
+          </div>
+          <div class="rx-item">
+            <div class="rx-time" id="rx-wind">20:30</div>
+            <div class="rx-desc">Wind-down</div>
+            <div class="rx-lux">< 10 lux · amber only</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Family schedule overlay · Today, Thursday Apr 2</span>
+          <span class="panel-meta">CDT</span>
+        </div>
+        <div class="panel-body" style="padding:0;">
+          <div id="schedule-timeline" style="padding:16px 16px 6px;"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── OLFACTORY ── -->
+  <section class="screen" id="s-olfactory">
+    <div class="screen-inner">
+      <div class="protocol-tag">Olfactory Anchoring Protocol · Limbic Bypass Method</div>
+      <h1 class="screen-title">The smell of <em>home</em>.</h1>
+      <p class="screen-sub">Olfaction is the only sense that bypasses the thalamus, reaching the limbic system directly. A scent associated with home activates neurological home-state faster and more powerfully than any visual or auditory stimulus. Used deliberately — never habitually.</p>
+
+      <div class="metric-strip">
+        <div class="mc"><div class="mc-val">8</div><div class="mc-lbl">Vials remaining</div></div>
+        <div class="mc"><div class="mc-val good">3</div><div class="mc-lbl">Deployments used</div></div>
+        <div class="mc"><div class="mc-val" id="next-deploy-strip">18:00</div><div class="mc-lbl">Next scheduled</div></div>
+        <div class="mc"><div class="mc-val good">↑ 87%</div><div class="mc-lbl">Efficacy index</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Vial inventory · Mission loadout</span>
+          <span class="panel-meta">Tap vial to activate prescription</span>
+        </div>
+        <div class="panel-body">
+          <div class="vial-grid" id="vial-grid"><!-- injected --></div>
+        </div>
+      </div>
+
+      <div class="protocol-card" id="current-protocol">
+        <div>
+          <div class="intel-label" style="margin-bottom:8px;">Current prescription</div>
+          <div class="protocol-now" id="proto-name">Sarah's Perfume (Chanel Chance)</div>
+          <div class="protocol-reason" id="proto-reason">Scheduled for 18:00 CDT — the time Sarah typically returns home from school. This scent is most effective when associated with reunion moments. Strongest limbic trigger in your profile. Use for 30 seconds, eyes closed, from a seated, neutral position.</div>
+          <button class="deploy-btn" onclick="deploy()">[ Deploy now — Log activation ]</button>
+        </div>
+        <div class="countdown-block">
+          <div class="countdown-num" id="countdown-num">00</div>
+          <div class="countdown-unit">min until scheduled</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:6px;">or deploy now</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Deployment log · Mission days 1–2</span></div>
+        <div class="panel-body" style="padding:0 16px;">
+          <div class="deploy-log">
+            <div class="log-row"><span class="log-time">D1 · 07:12</span><span class="log-scent">Morning Coffee (Lavazza)</span><span class="log-effect">Strong grounding response</span></div>
+            <div class="log-row"><span class="log-time">D1 · 20:45</span><span class="log-scent">Jake's shampoo (Johnson's)</span><span class="log-effect">Emotional — positive</span></div>
+            <div class="log-row"><span class="log-time">D2 · 06:58</span><span class="log-scent">Morning Coffee (Lavazza)</span><span class="log-effect">Nominal response</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="intel-block">
+        <div class="intel-label">Protocol science</div>
+        <div class="intel-text" style="font-style:normal;font-family:var(--sans);font-size:13px;">Habituation is the enemy of olfactory anchoring. Each vial is limited to 2 uses per 72 hours to preserve signal strength. The protocol uses 8 distinct scent profiles across a 10-day mission — the same scent will not repeat within 4 days. Efficacy is self-reported on a 10-point scale after each deployment and used to reorder the prescription queue.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ARCHIVE ── -->
+  <section class="screen" id="s-archive">
+    <div class="screen-inner">
+      <div class="protocol-tag">High-Valence Object Registry · Pre-Mission Selection Protocol</div>
+      <h1 class="screen-title">Objects that carry <em>memory.</em></h1>
+      <p class="screen-sub">These are not souvenirs. They are functional objects selected before launch through a structured process designed to identify the items carrying the highest neurological weight — the ones your nervous system associates most strongly with safety, belonging, and home.</p>
+
+      <div class="metric-strip">
+        <div class="mc"><div class="mc-val">6</div><div class="mc-lbl">Objects registered</div></div>
+        <div class="mc"><div class="mc-val good">9.1</div><div class="mc-lbl">Mean valence</div></div>
+        <div class="mc"><div class="mc-val">3</div><div class="mc-lbl">Daily-use objects</div></div>
+        <div class="mc"><div class="mc-val good">All</div><div class="mc-lbl">Aboard Integrity</div></div>
+      </div>
+
+      <div class="grid-2" id="archive-grid"><!-- injected --></div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<script>
+// ── NAV ──
+function goScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  const idx = ['presence','acoustic','temporal','olfactory','archive'].indexOf(id);
+  document.querySelectorAll('.nav-item')[idx].classList.add('active');
+  if(id==='temporal') { setTimeout(()=>{drawCircadianWheel();drawSchedule();},50); }
+}
+
+// ── HOUSTON TIME (UTC-5) ──
+function houstonTime() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset()*60000;
+  return new Date(utcMs - 5*3600000);
+}
+
+// ── HOME SCENE CANVAS ──
+function drawHomeScene() {
+  const cv = document.getElementById('home-canvas');
+  if(!cv) return;
+  const W = cv.offsetWidth;
+  if(W===0) { setTimeout(drawHomeScene,100); return; }
+  cv.width = W;
+  const H = 260;
+  const c = cv.getContext('2d');
+  const ht = houstonTime();
+  const hour = ht.getHours() + ht.getMinutes()/60;
+
+  // Sky/light conditions
+  let skyTop, skyBot, ambientAlpha, lampOn, period, desc, quality;
+  if(hour>=5 && hour<7) {
+    skyTop='#E8A46E'; skyBot='#F5C08A'; ambientAlpha=0.3; lampOn=true;
+    period='Dawn'; desc='Early morning — sun rising over the neighborhood'; quality='Warm dawn light';
+  } else if(hour>=7 && hour<10) {
+    skyTop='#8BC4E8'; skyBot='#B8D9EE'; ambientAlpha=0.15; lampOn=false;
+    period='Morning'; desc='Morning — family getting ready'; quality='Cool morning light';
+  } else if(hour>=10 && hour<15) {
+    skyTop='#5AAEE8'; skyBot='#87CEEB'; ambientAlpha=0.05; lampOn=false;
+    period='Midday'; desc='Bright midday — house quiet, family out'; quality='Full daylight';
+  } else if(hour>=15 && hour<18) {
+    skyTop='#E8C86E'; skyBot='#F5D89A'; ambientAlpha=0.12; lampOn=false;
+    period='Afternoon'; desc='Afternoon light shifting warm — school ending soon'; quality='Golden afternoon';
+  } else if(hour>=18 && hour<20) {
+    skyTop='#E8724A'; skyBot='#F0A060'; ambientAlpha=0.35; lampOn=true;
+    period='Dusk'; desc='Dinner time — lights coming on inside'; quality='Sunset · Warm interior';
+  } else if(hour>=20 && hour<22) {
+    skyTop='#1A1A4E'; skyBot='#2A2A6E'; ambientAlpha=0.6; lampOn=true;
+    period='Evening'; desc='Evening — family winding down'; quality='Interior lamp light';
+  } else {
+    skyTop='#060714'; skyBot='#0D0D28'; ambientAlpha=0.85; lampOn=true;
+    period='Night'; desc='Quiet house — family asleep'; quality='Night · Lamp only';
+  }
+
+  document.getElementById('scene-period').textContent = period;
+  document.getElementById('scene-desc').textContent = desc;
+  document.getElementById('scene-quality-tag').textContent = quality;
+  document.getElementById('light-quality').textContent = quality.split('·')[0].trim();
+  const hStr = ht.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});
+  document.getElementById('scene-time-label').textContent = hStr + ' CDT';
+  document.getElementById('houston-time-strip').textContent = hStr;
+
+  c.clearRect(0,0,W,H);
+
+  // Back wall
+  c.fillStyle = '#2A2218';
+  c.fillRect(0,0,W,H);
+
+  // Perspective lines
+  const vX = W/2, vY = H*0.38;
+  const floorY = H*0.72;
+
+  // Floor
+  const floorGrad = c.createLinearGradient(0,floorY,0,H);
+  floorGrad.addColorStop(0,'#1E170D');
+  floorGrad.addColorStop(1,'#150F09');
+  c.fillStyle = floorGrad;
+  c.beginPath();
+  c.moveTo(0,floorY); c.lineTo(W,floorY); c.lineTo(W,H); c.lineTo(0,H);
+  c.fill();
+
+  // Floor planks
+  c.strokeStyle='rgba(0,0,0,0.2)'; c.lineWidth=1;
+  for(let x=0;x<W;x+=W/8) {
+    c.beginPath(); c.moveTo(x,floorY); c.lineTo(x,H); c.stroke();
+  }
+
+  // Ceiling
+  c.fillStyle = '#231C12';
+  c.fillRect(0,0,W,vY*0.7);
+
+  // Side walls (perspective)
+  const wallLeft = c.createLinearGradient(0,0,W*0.2,0);
+  wallLeft.addColorStop(0,'#1A140C'); wallLeft.addColorStop(1,'#2A2218');
+  c.fillStyle = wallLeft;
+  c.beginPath();
+  c.moveTo(0,0); c.lineTo(W*0.22,vY); c.lineTo(W*0.22,floorY); c.lineTo(0,H);
+  c.fill();
+
+  const wallRight = c.createLinearGradient(W,0,W*0.78,0);
+  wallRight.addColorStop(0,'#1A140C'); wallRight.addColorStop(1,'#2A2218');
+  c.fillStyle = wallRight;
+  c.beginPath();
+  c.moveTo(W,0); c.lineTo(W*0.78,vY); c.lineTo(W*0.78,floorY); c.lineTo(W,H);
+  c.fill();
+
+  // Window
+  const winX = W*0.33, winY = vY+8, winW = W*0.34, winH = (floorY-vY)*0.75;
+  const skyGrad = c.createLinearGradient(winX,winY,winX,winY+winH);
+  skyGrad.addColorStop(0,skyTop); skyGrad.addColorStop(1,skyBot);
+  c.fillStyle = skyGrad;
+  c.fillRect(winX,winY,winW,winH);
+
+  // Stars at night
+  if(hour<6||hour>21) {
+    const stars = [[0.1,0.15],[0.3,0.08],[0.5,0.2],[0.7,0.1],[0.85,0.25],[0.2,0.35],[0.6,0.3],[0.9,0.15]];
+    stars.forEach(([fx,fy])=>{
+      c.beginPath();
+      c.arc(winX+fx*winW, winY+fy*winH, 0.8, 0, Math.PI*2);
+      c.fillStyle='rgba(255,255,255,0.8)'; c.fill();
+    });
+  }
+
+  // Window glow on room
+  if(hour>=6 && hour<21) {
+    const winGlow = c.createRadialGradient(W/2,floorY,0,W/2,floorY,W*0.4);
+    winGlow.addColorStop(0,`rgba(255,240,200,0.12)`);
+    winGlow.addColorStop(1,'rgba(255,240,200,0)');
+    c.fillStyle=winGlow; c.fillRect(0,0,W,H);
+  }
+
+  // Window frame
+  c.strokeStyle='rgba(30,22,14,0.9)'; c.lineWidth=4;
+  c.strokeRect(winX,winY,winW,winH);
+  c.strokeStyle='rgba(30,22,14,0.7)'; c.lineWidth=2;
+  c.beginPath(); c.moveTo(winX+winW/2,winY); c.lineTo(winX+winW/2,winY+winH); c.stroke();
+  c.beginPath(); c.moveTo(winX,winY+winH*0.45); c.lineTo(winX+winW,winY+winH*0.45); c.stroke();
+
+  // Curtains
+  c.fillStyle='rgba(100,75,45,0.4)';
+  c.fillRect(winX-12,winY-2,14,winH+4);
+  c.fillRect(winX+winW-2,winY-2,14,winH+4);
+
+  // Bookshelf (left wall)
+  const bsX=W*0.02, bsY=vY*0.9, bsW=W*0.18, bsH=floorY-vY*0.9;
+  c.fillStyle='#1A120A'; c.fillRect(bsX,bsY,bsW,bsH);
+  const bookColors=['#8B3A3A','#3A6B8B','#5A8B3A','#8B6B3A','#6B3A8B','#8B8B3A'];
+  let bx=bsX+4;
+  bookColors.forEach((col,i)=>{
+    const bw=bsW/bookColors.length-2;
+    c.fillStyle=col+'99'; c.fillRect(bx,bsY+4,bw-1,bsH-10);
+    bx+=bw+1;
+  });
+  c.strokeStyle='rgba(0,0,0,0.4)'; c.lineWidth=1; c.strokeRect(bsX,bsY,bsW,bsH);
+
+  // Couch (foreground)
+  const couchY = floorY+2;
+  const couchW = W*0.55, couchX = W*0.22;
+  c.fillStyle='#3A2E1E'; c.fillRect(couchX,couchY,couchW,H*0.2);
+  c.fillStyle='#463820'; c.fillRect(couchX,couchY,couchW,H*0.07);
+  c.fillStyle='#3A2E1E'; c.fillRect(couchX-8,couchY,12,H*0.18);
+  c.fillStyle='#3A2E1E'; c.fillRect(couchX+couchW-4,couchY,12,H*0.18);
+  // Cushions
+  const cushW=(couchW-8)/3;
+  for(let i=0;i<3;i++){
+    c.fillStyle='#524030';
+    c.fillRect(couchX+4+i*(cushW+2), couchY+H*0.07, cushW, H*0.12);
+    c.strokeStyle='rgba(0,0,0,0.2)';c.lineWidth=0.5;
+    c.strokeRect(couchX+4+i*(cushW+2), couchY+H*0.07, cushW, H*0.12);
+  }
+
+  // Floor lamp (right side)
+  const lampX=W*0.82, lampBaseY=floorY, lampTopY=vY+20;
+  c.strokeStyle='#2A1E10'; c.lineWidth=2;
+  c.beginPath(); c.moveTo(lampX,lampBaseY); c.lineTo(lampX,lampTopY); c.stroke();
+  c.fillStyle='#3A2A18';
+  c.beginPath(); c.moveTo(lampX-20,lampTopY+5); c.lineTo(lampX+20,lampTopY+5);
+  c.lineTo(lampX+14,lampTopY+28); c.lineTo(lampX-14,lampTopY+28); c.closePath(); c.fill();
+
+  if(lampOn) {
+    const lampGlow = c.createRadialGradient(lampX,lampTopY+16,0,lampX,lampTopY+16,W*0.35);
+    lampGlow.addColorStop(0,'rgba(255,200,100,0.18)');
+    lampGlow.addColorStop(0.4,'rgba(255,180,80,0.07)');
+    lampGlow.addColorStop(1,'rgba(255,160,60,0)');
+    c.fillStyle=lampGlow; c.fillRect(0,0,W,H);
+    c.fillStyle='rgba(255,220,150,0.6)';
+    c.beginPath(); c.arc(lampX,lampTopY+16,4,0,Math.PI*2); c.fill();
+  }
+
+  // Dark ambient overlay for night
+  if(ambientAlpha>0) {
+    c.fillStyle=`rgba(0,0,0,${ambientAlpha})`;
+    c.fillRect(0,0,W,H);
+  }
+
+  // Coffee table
+  c.fillStyle='#2A1E0E';
+  c.fillRect(W*0.3, floorY+H*0.04, W*0.35, H*0.05);
+}
+
+// ── FAMILY STATUS ──
+function updateFamilyStatus() {
+  const ht = houstonTime();
+  const h = ht.getHours() + ht.getMinutes()/60;
+  const day = ht.getDay(); // 0=Sun
+  const isWeekday = day>=1 && day<=5;
+  const timeStr = ht.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+
+  let sarah, maya, jake, sarahDot, mayaDot, jakeDot;
+  if(h<6) {
+    sarah='Asleep'; maya='Asleep'; jake='Asleep';
+    sarahDot=mayaDot=jakeDot='sleep';
+  } else if(h<7.5) {
+    sarah='Waking up — making coffee'; maya=isWeekday?'Getting ready for school':'Sleeping in'; jake=isWeekday?'Getting ready':'Sleeping in';
+    sarahDot='active'; mayaDot=isWeekday?'active':'sleep'; jakeDot=isWeekday?'active':'sleep';
+  } else if(h<8.5 && isWeekday) {
+    sarah='School drop-off, then class prep'; maya='At school — 4th grade'; jake='At school — 1st grade';
+    sarahDot='away'; mayaDot='away'; jakeDot='away';
+  } else if(h<14 && isWeekday) {
+    sarah='Teaching — Spring Hill Elementary'; maya='At school'; jake='At school';
+    sarahDot='away'; mayaDot='away'; jakeDot='away';
+  } else if(h<15.5 && isWeekday) {
+    sarah='Lunch break — probably thinking of you'; maya='At school'; jake='At school';
+    sarahDot='active'; mayaDot='away'; jakeDot='away';
+  } else if(h<16 && isWeekday) {
+    sarah='School finishing up'; maya='School ending — bus home'; jake='School ending';
+    sarahDot='away'; mayaDot='away'; jakeDot='away';
+  } else if(h<18) {
+    sarah='Home — managing afternoon routine'; maya='Home — homework or TV'; jake='Home — probably loud';
+    sarahDot='active'; mayaDot='active'; jakeDot='active';
+  } else if(h<19.5) {
+    sarah='Cooking dinner — the house smells good'; maya='Setting the table or drawing'; jake='Playing before dinner';
+    sarahDot='active'; mayaDot='active'; jakeDot='active';
+  } else if(h<20.5) {
+    sarah='Dinner with the kids — watching the news'; maya='At dinner'; jake='At dinner';
+    sarahDot='active'; mayaDot='active'; jakeDot='active';
+  } else if(h<21) {
+    sarah='Bedtime routine for kids'; maya='Getting ready for bed'; jake='Bath time';
+    sarahDot='active'; mayaDot='active'; jakeDot='active';
+  } else if(h<22.5) {
+    sarah='Reading or watching something quiet'; maya='Asleep'; jake='Asleep';
+    sarahDot='active'; mayaDot='sleep'; jakeDot='sleep';
+  } else {
+    sarah='Asleep'; maya='Asleep'; jake='Asleep';
+    sarahDot=mayaDot=jakeDot='sleep';
+  }
+
+  const dotClass = {active:'status-active',away:'status-away',sleep:'status-sleep'};
+  const setMember = (id,status,dot) => {
+    document.getElementById('status-'+id).textContent = status;
+    document.getElementById('time-'+id).textContent = timeStr + ' CDT';
+    const d = document.getElementById('dot-'+id);
+    d.className = 'family-status-dot ' + dotClass[dot];
+  };
+  setMember('sarah',sarah,sarahDot);
+  setMember('maya',maya,mayaDot);
+  setMember('jake',jake,jakeDot);
+
+  const active = [sarahDot,mayaDot,jakeDot].filter(x=>x==='active').length;
+  document.getElementById('family-active-count').textContent = active;
+}
+
+// ── CLAUDE API: HOME INTEL ──
+async function fetchHomeIntel() {
+  const el = document.getElementById('intel-text');
+  el.textContent = 'Inferring home state…';
+  el.className = 'intel-text loading';
+  const ht = houstonTime();
+  const h = ht.getHours();
+  const timeStr = ht.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});
+  const dayName = ht.toLocaleDateString('en-US',{weekday:'long'});
+
+  const prompt = `You are HEARTH, a deep space home-presence system. An astronaut is 240,000 miles from Earth aboard Artemis II, Day 2. Their family in Houston: Sarah (wife, 4th grade teacher), Maya (daughter, 9), Jake (son, 6). Houston time: ${timeStr}, ${dayName}. Spring.
+
+Write 2–3 sentences in present tense describing what is most likely happening in their home right now. Be specific, sensory, and intimate — not generic. Ground it in the texture of an ordinary family evening. No preamble, no addressing the astronaut directly.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 160,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Unable to retrieve home state.';
+    el.textContent = text;
+    el.className = 'intel-text';
+  } catch(e) {
+    const hour = ht.getHours();
+    const fallbacks = [
+      "The house is quiet. Sarah has the lamp on in the corner of the living room — the one you always called too dim for reading. She's reading anyway.",
+      "Maya is at the kitchen table. Pencil in hand, notebook open, chin resting on her palm in the way she does when she's concentrating.",
+      "Jake fell asleep on the couch. The TV is still on but muted. Sarah hasn't moved him yet.",
+      "The coffee maker is doing its second cycle. The dishwasher is running somewhere in the background. The house is doing what it always does.",
+      "It smells like whatever Sarah made for dinner — probably something with garlic. The windows have fogged slightly where the kitchen meets the cold outside glass."
+    ];
+    el.textContent = fallbacks[hour % fallbacks.length];
+    el.className = 'intel-text';
+  }
+}
+
+// ── WEB AUDIO ──
+let audioCtx = null, masterGain = null, activeSources = [], audioPlaying = false;
+
+const roomProfiles = {
+  living: {
+    desc: 'Warm room tone · HVAC hum · Furniture resonance',
+    layers: [
+      {name:'HVAC airflow',sub:'200–400Hz pink noise',freq:300,type:'noise',vol:35},
+      {name:'Refrigerator hum',sub:'60Hz compressor cycle',freq:60,type:'osc',vol:22},
+      {name:'Room tone',sub:'Structural resonance',freq:180,type:'noise',vol:18},
+      {name:'Clock ticking',sub:'Rhythmic anchor · 60bpm',freq:0,type:'tick',vol:20},
+      {name:'Outdoor ambient',sub:'Birds · light traffic',freq:800,type:'noise',vol:12},
+    ]
+  },
+  kitchen: {
+    desc: 'Appliance hum · Water pipes · Counter activity',
+    layers: [
+      {name:'Refrigerator',sub:'50Hz base hum',freq:50,type:'osc',vol:35},
+      {name:'Dishwasher cycle',sub:'Filtered wash noise',freq:250,type:'noise',vol:28},
+      {name:'Kitchen fan',sub:'Ventilation airflow',freq:400,type:'noise',vol:22},
+      {name:'Water pipes',sub:'Low frequency thrum',freq:80,type:'osc',vol:15},
+      {name:'Ambient hum',sub:'Electrical field · 60Hz',freq:120,type:'osc',vol:12},
+    ]
+  },
+  bedroom: {
+    desc: 'Near-silence · HVAC · Deep quiet',
+    layers: [
+      {name:'Deep room quiet',sub:'Near-anechoic tone',freq:80,type:'noise',vol:12},
+      {name:'HVAC distant',sub:'Low-frequency air',freq:120,type:'noise',vol:18},
+      {name:'Fan white noise',sub:'Sleep-associated',freq:600,type:'noise',vol:30},
+      {name:'House settling',sub:'Structural clicks',freq:0,type:'settle',vol:10},
+      {name:'Pillow microphone',sub:'Bed ambient texture',freq:200,type:'noise',vol:8},
+    ]
+  },
+  outside: {
+    desc: 'Backyard · Spring · Late afternoon',
+    layers: [
+      {name:'Wind through trees',sub:'Filtered broadband',freq:500,type:'noise',vol:35},
+      {name:'Birds',sub:'Generative chirp tones',freq:2400,type:'birds',vol:28},
+      {name:'Distant traffic',sub:'Low-frequency roll',freq:150,type:'noise',vol:15},
+      {name:'Lawn ambience',sub:'Grass, insects',freq:3000,type:'noise',vol:18},
+      {name:'Neighbor sounds',sub:'Distant life',freq:900,type:'noise',vol:8},
+    ]
+  }
+};
+
+let currentRoom = 'living';
+let layerGains = [];
+
+function buildMixer(room) {
+  const profile = roomProfiles[room];
+  const mixer = document.getElementById('layer-mixer');
+  mixer.innerHTML = '';
+  layerGains = [];
+  profile.layers.forEach((layer,i) => {
+    const row = document.createElement('div');
+    row.className = 'layer-row';
+    row.innerHTML = `
+      <div class="layer-toggle on" id="lt-${i}" onclick="toggleLayer(${i})"><div class="layer-toggle-dot"></div></div>
+      <div class="layer-name">${layer.name}<small>${layer.sub}</small></div>
+      <div class="layer-slider"><input type="range" min="0" max="100" value="${layer.vol}" oninput="setLayerVol(${i},this.value)"></div>
+      <span class="layer-val" id="lv-${i}">${layer.vol}</span>
+    `;
+    mixer.appendChild(row);
+    layerGains.push({vol:layer.vol, on:true});
+  });
+  document.getElementById('room-profile-desc').textContent = profile.desc;
+  if(audioPlaying) { stopAudio(); startAudio(); }
+}
+
+function setRoom(id,label,el) {
+  document.querySelectorAll('.room-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  currentRoom = id;
+  document.getElementById('aco-room').textContent = label;
+  buildMixer(id);
+}
+
+function toggleLayer(i) {
+  layerGains[i].on = !layerGains[i].on;
+  const btn = document.getElementById('lt-'+i);
+  btn.classList.toggle('on', layerGains[i].on);
+  const onCount = layerGains.filter(l=>l.on).length;
+  document.getElementById('aco-layers').textContent = onCount;
+  if(audioPlaying) { stopAudio(); startAudio(); }
+}
+
+function setLayerVol(i,v) {
+  layerGains[i].vol = parseInt(v);
+  document.getElementById('lv-'+i).textContent = v;
+  updateSliderTrack(event.target);
+}
+function updateSliderTrack(el){
+  el.style.setProperty('--pct', el.value+'%');
+}
+
+function setMasterVol(v) {
+  document.getElementById('aco-vol').textContent = v+'%';
+  document.getElementById('master-vol-disp').textContent = v;
+  if(masterGain) masterGain.gain.setTargetAtTime(v/200, audioCtx.currentTime, 0.1);
+  const el = event.target; el.style.setProperty('--pct', v+'%');
+}
+
+function toggleAudio() {
+  if(audioPlaying) { stopAudio(); } else { startAudio(); }
+}
+
+function startAudio() {
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.3;
+  masterGain.connect(audioCtx.destination);
+  activeSources = [];
+  const profile = roomProfiles[currentRoom];
+  profile.layers.forEach((layer,i) => {
+    if(!layerGains[i].on) return;
+    const g = audioCtx.createGain();
+    g.gain.value = layerGains[i].vol / 1000;
+    g.connect(masterGain);
+    if(layer.type==='osc') {
+      const osc = audioCtx.createOscillator();
+      osc.type = 'sine'; osc.frequency.value = layer.freq;
+      const osc2 = audioCtx.createOscillator();
+      osc2.type = 'sine'; osc2.frequency.value = layer.freq*2;
+      const g2 = audioCtx.createGain(); g2.gain.value = 0.3;
+      osc2.connect(g2); g2.connect(g);
+      osc.connect(g); osc.start(); osc2.start();
+      activeSources.push(osc,osc2);
+    } else if(layer.type==='noise'||layer.type==='birds') {
+      const bufLen = audioCtx.sampleRate*3;
+      const buf = audioCtx.createBuffer(1,bufLen,audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for(let j=0;j<bufLen;j++) data[j]=Math.random()*2-1;
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const filt = audioCtx.createBiquadFilter();
+      if(layer.type==='birds') { filt.type='bandpass'; filt.frequency.value=layer.freq; filt.Q.value=8; }
+      else { filt.type='lowpass'; filt.frequency.value=layer.freq; }
+      src.connect(filt); filt.connect(g); src.start();
+      activeSources.push(src);
+    } else if(layer.type==='tick') {
+      const schedTick = () => {
+        if(!audioPlaying) return;
+        const o = audioCtx.createOscillator();
+        const tg = audioCtx.createGain();
+        o.frequency.value=1200; tg.gain.value=layerGains[i].vol/3000;
+        o.connect(tg);tg.connect(masterGain);o.start();o.stop(audioCtx.currentTime+0.02);
+        setTimeout(schedTick,1000);
+      };
+      setTimeout(schedTick,0);
+    } else if(layer.type==='settle') {
+      const schedSettle = () => {
+        if(!audioPlaying) return;
+        const o = audioCtx.createOscillator();
+        const tg = audioCtx.createGain();
+        o.frequency.value=200+Math.random()*100;
+        tg.gain.value=layerGains[i].vol/2000;
+        o.connect(tg);tg.connect(masterGain);o.start();o.stop(audioCtx.currentTime+0.05);
+        setTimeout(schedSettle, 4000+Math.random()*8000);
+      };
+      setTimeout(schedSettle, 2000);
+    }
+  });
+  audioPlaying = true;
+  document.getElementById('play-btn').textContent='[ Stop ]';
+  document.getElementById('aco-status').textContent='Playing';
+  document.getElementById('aco-layers').textContent=layerGains.filter(l=>l.on).length;
+}
+
+function stopAudio() {
+  activeSources.forEach(s=>{ try{s.stop();}catch(e){} });
+  activeSources=[];
+  if(masterGain){masterGain.disconnect();masterGain=null;}
+  audioPlaying=false;
+  document.getElementById('play-btn').textContent='[ Play ]';
+  document.getElementById('aco-status').textContent='Idle';
+}
+
+// ── ANALOG CLOCK ──
+function drawClock(canvasId, time) {
+  const cv=document.getElementById(canvasId); if(!cv)return;
+  const c=cv.getContext('2d'), W=140,H=140,cx=70,cy=70,r=62;
+  c.clearRect(0,0,W,H);
+  // Face
+  c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);
+  c.fillStyle='#1C1610';c.fill();
+  c.strokeStyle='rgba(242,224,196,0.12)';c.lineWidth=1;c.stroke();
+  // Hour ticks
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    const x1=cx+Math.sin(a)*(r-6),y1=cy-Math.cos(a)*(r-6);
+    const x2=cx+Math.sin(a)*(r-14),y2=cy-Math.cos(a)*(r-14);
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);
+    c.strokeStyle=i%3===0?'rgba(232,184,109,0.5)':'rgba(242,224,196,0.15)';
+    c.lineWidth=i%3===0?1.5:0.5;c.stroke();
+  }
+  const hr=time.getHours()%12+time.getMinutes()/60;
+  const mn=time.getMinutes()+time.getSeconds()/60;
+  const sc=time.getSeconds();
+  // Hour hand
+  const ha=hr*Math.PI/6;
+  c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.sin(ha)*34,cy-Math.cos(ha)*34);
+  c.strokeStyle='rgba(242,237,230,0.7)';c.lineWidth=2.5;c.lineCap='round';c.stroke();
+  // Minute hand
+  const ma=mn*Math.PI/30;
+  c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.sin(ma)*50,cy-Math.cos(ma)*50);
+  c.strokeStyle='rgba(242,237,230,0.5)';c.lineWidth=1.5;c.lineCap='round';c.stroke();
+  // Second hand
+  const sa=sc*Math.PI/30;
+  c.beginPath();c.moveTo(cx-Math.sin(sa)*10,cy+Math.cos(sa)*10);
+  c.lineTo(cx+Math.sin(sa)*54,cy-Math.cos(sa)*54);
+  c.strokeStyle='rgba(232,184,109,0.8)';c.lineWidth=0.8;c.stroke();
+  // Center
+  c.beginPath();c.arc(cx,cy,3,0,Math.PI*2);c.fillStyle='rgba(232,184,109,0.7)';c.fill();
+}
+
+function updateClocks() {
+  const utc = new Date();
+  const houston = houstonTime();
+  drawClock('clock-utc',utc);
+  drawClock('clock-houston',houston);
+  const fmt = t => t.toTimeString().slice(0,8);
+  document.getElementById('dig-utc').textContent = fmt(utc);
+  document.getElementById('dig-houston').textContent = fmt(houston);
+}
+
+// ── CIRCADIAN WHEEL ──
+function drawCircadianWheel() {
+  const cv=document.getElementById('circ-wheel'); if(!cv)return;
+  const c=cv.getContext('2d'),W=280,H=280,cx=140,cy=140,r=110;
+  c.clearRect(0,0,W,H);
+  // Background ring
+  c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.strokeStyle='rgba(242,224,196,0.06)';c.lineWidth=24;c.stroke();
+
+  // Sleep phases (22:00–06:00 Houston, 03:00–11:00 UTC)
+  const toAngle = h => (h/24)*Math.PI*2 - Math.PI/2;
+  const drawArc = (h1,h2,col,width) => {
+    c.beginPath();c.arc(cx,cy,r,toAngle(h1),toAngle(h2));
+    c.strokeStyle=col;c.lineWidth=width;c.stroke();
+  };
+  // Family sleep (22–6)
+  drawArc(22,24,'rgba(232,184,109,0.12)',24);
+  drawArc(0,6,'rgba(232,184,109,0.12)',24);
+  // Family wake
+  drawArc(6,22,'rgba(232,184,109,0.28)',24);
+
+  // Spacecraft (UTC offset from Houston, ~same schedule treated as UTC)
+  drawArc(23,7,'rgba(196,106,74,0.12)',10);
+  drawArc(7,23,'rgba(196,106,74,0.35)',10);
+
+  // Hour marks
+  for(let h=0;h<24;h++){
+    const a=toAngle(h);
+    const r1=h%6===0?r+16:r+10;
+    c.beginPath();
+    c.moveTo(cx+Math.cos(a)*(r+12),cy+Math.sin(a)*(r+12));
+    c.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);
+    c.strokeStyle=h%6===0?'rgba(232,184,109,0.4)':'rgba(242,224,196,0.1)';
+    c.lineWidth=h%6===0?1:0.5;c.stroke();
+    if(h%6===0){
+      c.font='9px IBM Plex Mono';c.fillStyle='rgba(242,237,230,0.3)';c.textAlign='center';c.textBaseline='middle';
+      const lx=cx+Math.cos(a)*(r+26),ly=cy+Math.sin(a)*(r+26);
+      c.fillText(h.toString().padStart(2,'0')+'h',lx,ly);
+    }
+  }
+
+  // Now marker (Houston)
+  const houston = houstonTime();
+  const nowH = houston.getHours()+houston.getMinutes()/60;
+  const na=toAngle(nowH);
+  c.beginPath();c.arc(cx+Math.cos(na)*r,cy+Math.sin(na)*r,5,0,Math.PI*2);
+  c.fillStyle='rgba(232,184,109,0.9)';c.fill();
+  c.beginPath();c.arc(cx+Math.cos(na)*r,cy+Math.sin(na)*r,10,0,Math.PI*2);
+  c.strokeStyle='rgba(232,184,109,0.3)';c.lineWidth=1;c.stroke();
+
+  // Center
+  c.beginPath();c.arc(cx,cy,3,0,Math.PI*2);c.fillStyle='rgba(242,237,230,0.2)';c.fill();
+  c.font='10px IBM Plex Mono';c.fillStyle='rgba(242,237,230,0.25)';c.textAlign='center';c.textBaseline='middle';
+  c.fillText('24h',cx,cy+18);
+}
+
+function drawSchedule() {
+  const container = document.getElementById('schedule-timeline');
+  if(!container) return;
+  const events=[
+    {time:'06:45',label:'Wake protocol · Light therapy',who:'Family',color:'var(--amber)'},
+    {time:'07:30',label:'School drop-off · Sarah + kids',who:'Sarah',color:'var(--terra)'},
+    {time:'08:15',label:'Classes begin · Spring Hill Elementary',who:'Sarah',color:'var(--terra)'},
+    {time:'14:30',label:'School ends · Kids home',who:'Maya & Jake',color:'var(--sage)'},
+    {time:'18:00',label:'Dinner prep · Home scent strongest',who:'Sarah',color:'var(--terra)'},
+    {time:'19:30',label:'Family dinner',who:'All',color:'var(--amber)'},
+    {time:'21:00',label:'Bedtime routine · Kids',who:'Maya & Jake',color:'var(--sage)'},
+    {time:'22:30',label:'House goes quiet',who:'Sarah',color:'var(--dim)'},
+  ];
+  container.innerHTML = events.map(e=>`
+    <div style="display:flex;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px solid var(--border);">
+      <span style="font-family:var(--mono);font-size:11px;color:${e.color};width:50px;flex-shrink:0;">${e.time}</span>
+      <span style="font-size:12px;color:var(--muted);flex:1;">${e.label}</span>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim);">${e.who}</span>
+    </div>
+  `).join('');
+}
+
+// ── OLFACTORY ──
+const vials = [
+  {name:"Sarah's Perfume",scent:"Chanel Chance",color:"#C46A4A",remain:85,rx:true},
+  {name:"Morning Coffee",scent:"Lavazza Espresso",color:"#8B5E3C",remain:60,rx:false},
+  {name:"Jake's Shampoo",scent:"Johnson's Baby",color:"#8BAE8A",remain:90,rx:false},
+  {name:"Home Linen",scent:"Tide Powder",color:"#6A7FA0",remain:75,rx:false},
+  {name:"Garden Rain",scent:"Petrichor · Backyard",color:"#5A8A6A",remain:100,rx:false},
+  {name:"Maya's Room",scent:"Crayon · Bubblegum",color:"#A07AB0",remain:95,rx:false},
+  {name:"Oak & Leather",scent:"Living room couch",color:"#8B6B3A",remain:80,rx:false},
+  {name:"Sarah's Soap",scent:"Dove · Bathroom",color:"#9A8A7A",remain:70,rx:false},
+];
+
+function buildVials() {
+  const grid = document.getElementById('vial-grid');
+  grid.innerHTML = vials.map((v,i)=>`
+    <div class="vial-pod ${v.rx?'active':''}" onclick="selectVial(${i})">
+      ${v.rx?'<div class="vial-rx-badge"></div>':''}
+      <div class="vial-cap"></div>
+      <div class="vial-visual">
+        <div class="vial-fill" style="height:${v.remain}%;background:${v.color}33;border-top:1px solid ${v.color}66;"></div>
+      </div>
+      <div class="vial-name">${v.name}</div>
+      <div class="vial-remain">${v.remain}% remain</div>
+    </div>
+  `).join('');
+}
+
+function selectVial(i) {
+  document.querySelectorAll('.vial-pod').forEach((p,j)=>p.classList.toggle('active',j===i));
+  document.getElementById('proto-name').textContent = vials[i].name + ' (' + vials[i].scent + ')';
+}
+
+let deployCountdown = 0;
+function updateCountdown() {
+  const ht = houstonTime();
+  const target = 18*60;
+  const now = ht.getHours()*60+ht.getMinutes();
+  let diff = target-now;
+  if(diff<0) diff+=1440;
+  document.getElementById('countdown-num').textContent = String(Math.floor(diff/60)).padStart(2,'0')+':'+String(diff%60).padStart(2,'0');
+  document.getElementById('next-deploy-strip').textContent = '18:00';
+}
+
+function deploy() {
+  const btn = event.target;
+  btn.textContent='[ ✓ Activated — log entry created ]';
+  btn.style.background='rgba(139,174,138,0.15)';
+  btn.style.borderColor='rgba(139,174,138,0.3)';
+  btn.style.color='var(--sage)';
+  setTimeout(()=>{btn.textContent='[ Deploy now — Log activation ]';btn.style.cssText='';},3000);
+}
+
+// ── ARCHIVE ──
+const objects = [
+  {name:'The Blue Mug',cat:'Daily use · Tactile',color:'#3A6B8B',desc:'The ceramic mug with the chipped handle from a climbing trip in Utah. Used every morning for 11 years. The weight and thermal feel of it are encoded in motor memory — the exact grip required to hold it at the balance point.',sensory:'"When I hold it, my hand expects a specific weight. In microgravity it weighs nothing. That absence is its own kind of presence."',valence:9.8},
+  {name:'Maya\'s Hair Band',cat:'Personal · Olfactory',color:'#A07AB0',desc:'A pale purple hair tie Maya left on the bathroom counter the morning of launch. Found in a jacket pocket. Not selected — discovered. The most powerful item on the manifest.',sensory:'"It still smells like her shampoo. I haven\'t used it. I won\'t."',valence:9.9},
+  {name:'The Legal Pad',cat:'Daily use · Proprioceptive',color:'#C4874A',desc:"A yellow legal pad from Sarah's school — she uses them for lesson planning. The scratch of a pen on this specific paper texture is part of the daily cognitive ritual of writing. The same brand, same weight.",sensory:'"The tooth of it. I can write properly on this."',valence:7.6},
+  {name:'Jake\'s Drawing',cat:'Visual · Emotional',color:'#8BAE8A',desc:"Jake drew a rocket with \"DAD\" written on the side, in red crayon, age 6. The spelling is wrong. The rocket is anatomically implausible. It's the most accurate thing I've ever seen.",sensory:'"I keep it folded in a specific pocket. I know exactly where it is."',valence:9.7},
+  {name:'The Door Key',cat:'Proprioceptive · Symbolic',color:'#8B6B3A',desc:"House key — the one that's slightly bent and requires a specific technique to turn. Fully nonfunctional aboard spacecraft. Carried for the weight and the specific tactile vocabulary of home that lives in the act of locking a door.",sensory:'"The resistance pattern. I run my thumb over the teeth."',valence:8.2},
+  {name:'Lavazza Tin',cat:'Olfactory · Ritual',color:'#5A3A1A',desc:"A small amount of their coffee grounds in a sealed tin. The same brand Sarah has bought every week for seven years. The smell is not coffee in the abstract — it's 6:45am on a Tuesday, the sound of the grinder, a specific kitchen.",sensory:'"I open it for 3 seconds. Not more."',valence:9.1},
+];
+
+function buildArchive() {
+  const grid=document.getElementById('archive-grid');
+  grid.innerHTML=objects.map(o=>`
+    <div class="object-card">
+      <div class="obj-swatch" style="background:${o.color}55;"></div>
+      <div class="obj-body">
+        <div class="obj-name">${o.name}</div>
+        <div class="obj-category">${o.cat}</div>
+        <div class="obj-desc">${o.desc}</div>
+        <div class="obj-sensory">${o.sensory}</div>
+        <div class="obj-valence">
+          <span class="valence-label">Valence</span>
+          <div class="valence-bar"><div class="valence-fill" style="width:${o.valence*10}%"></div></div>
+          <span class="valence-label">${o.valence}/10</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── INIT & TICK ──
+function tick() {
+  drawHomeScene();
+  updateFamilyStatus();
+  updateClocks();
+  updateCountdown();
+  if(document.getElementById('s-temporal').classList.contains('active')) {
+    drawCircadianWheel();
+  }
+}
+
+buildMixer('living');
+buildVials();
+buildArchive();
+drawSchedule();
+fetchHomeIntel();
+tick();
+setInterval(tick, 1000);
+
+// Resize observer for canvas
+new ResizeObserver(()=>{ drawHomeScene(); }).observe(document.getElementById('home-canvas').parentElement);
+
+// Slider init
+document.querySelectorAll('input[type=range]').forEach(el => {
+  el.style.setProperty('--pct', el.value+'%');
+});
+</script>
+</body>
+</html>
